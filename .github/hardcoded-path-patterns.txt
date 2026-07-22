@@ -1,0 +1,13 @@
+# Extended regexes for the "no hardcoded local paths" CI job (CONTRIBUTING
+# rule 2: archive paths must resolve through TIM_GDRIVE).
+#
+# These live in a .txt rather than inline in ci.yml on purpose: the workflow
+# scans tracked .py/.toml/.yml/.yaml files, so patterns written inline would
+# match the workflow file itself and fail every run.
+#
+# One extended regex per line. Lines starting with # are stripped before use.
+/Users/
+/home/[a-z]
+CloudStorage
+GoogleDrive-
+Dropbox/
