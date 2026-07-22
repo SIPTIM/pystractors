@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A second push to a PR branch cancels the previous, still-running check.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: pytest (python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # pyproject declares requires-python = ">=3.10"
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and dev deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      # TIM_GDRIVE is deliberately NOT set here. The shared drive is not
+      # available to CI, so archive-backed tests must skip cleanly
+      # (CONTRIBUTING rule 6). A test that fails instead of skipping is a bug
+      # in that test, and this job is what catches it.
+      - name: Run tests
+        run: pytest -v --tb=short
+
+      - name: Fail if no tests ran
+        run: |
+          # Guards against an import error or bad collection silently
+          # producing a green run with zero executed tests.
+          pytest --collect-only -q | tail -1 | grep -qE '[0-9]+ test' || {
+            echo "::error::pytest collected no tests"
+            exit 1
+          }
+
+  no-hardcoded-paths:
+    name: no hardcoded local paths
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Enforces CONTRIBUTING rule 2: every archive path in *code* resolves
+      # through TIM_GDRIVE. Tracked files only, so .venv/ and caches are out of
+      # scope. Markdown is excluded on purpose — README/CONTRIBUTING have to
+      # show a concrete `export TIM_GDRIVE=...` example to be useful. config.py
+      # is exempt for the same reason: its error message shows the example path.
+      - name: Grep tracked code for absolute user paths
+        run: |
+          set -o pipefail
+          hits=$(git ls-files -- '*.py' '*.toml' '*.yml' '*.yaml' \
+            | grep -v '^pystractors/config.py$' \
+            | xargs grep -nE '(/Users/|/home/[a-z]|CloudStorage|GoogleDrive-|Dropbox/)' || true)
+          if [ -n "$hits" ]; then
+            echo "::error::hardcoded local paths found — resolve them through TIM_GDRIVE"
+            echo "$hits"
+            exit 1
+          fi
+          echo "clean"
