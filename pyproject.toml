@@ -8,6 +8,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest"]
 docstrange = ["docstrange"]
+qa = ["docstrange", "pypdf"]
 
 [build-system]
 requires = ["setuptools>=68"]
