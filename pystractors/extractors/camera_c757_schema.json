@@ -1,0 +1,42 @@
+{
+  "allegato_1_quadro_a": {
+    "data": [
+      {
+        "n_ordine": "number",
+        "concessionario": "string",
+        "rete_urbana": "string",
+        "numero_abbonati": "number",
+        "note": "string"
+      }
+    ]
+  },
+  "allegato_1_quadro_b": {
+    "data": [
+      {
+        "numero": "number",
+        "linea_interurbana": "string",
+        "concessionario": "string",
+        "lunghezza_km": "number"
+      }
+    ]
+  },
+  "linee_costruite_con_anticipazione_di_fondi": {
+    "data": [
+      {
+        "numero": "number",
+        "linea_interurbana": "string",
+        "concessionario": "string",
+        "lunghezza_km": "number"
+      }
+    ]
+  },
+  "allegato_1_quadro_c": {
+    "data": [
+      {
+        "numero": "number",
+        "linea": "string",
+        "lunghezza_km": "number"
+      }
+    ]
+  }
+}

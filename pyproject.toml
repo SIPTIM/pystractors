@@ -7,6 +7,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest"]
+docstrange = ["docstrange"]
 
 [build-system]
 requires = ["setuptools>=68"]

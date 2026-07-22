@@ -8,6 +8,33 @@ CLI toolchain that all OCR-based extractors use; `pystractors.config`
 resolves paths against the `TIM_GDRIVE` environment variable so nothing here
 hardcodes a local filesystem layout.
 
+## OCR engine: tesseract vs docstrange
+
+Local `tesseract` (via `pystractors.ocr`) is the default and is what every
+extractor's automated pipeline runs — deterministic, offline, no external
+dependency. On **ruled/multi-column tables** it is materially worse than the
+hosted [docstrange](https://github.com/NanoNets/docstrange) service (e.g.
+recovers ~22/50 firm names vs docstrange's near-complete extraction on the
+`camera_c757` annexes). Local docstrange GPU mode is CUDA-only — not usable
+on Apple Silicon, so the only viable docstrange path on this machine is its
+cloud API.
+
+That makes docstrange a **manual, out-of-band step**, not part of the
+automated extraction pipeline: fetch once with `pystractors.docstrange_fetch`
+(`pip install -e ".[docstrange]"`, `docstrange login`), commit the resulting
+JSON as the frozen source of record, then let the relevant extractor (e.g.
+`camera_c757`) derive tidy CSVs from that committed file. Re-running the
+cloud call is not guaranteed to reproduce a prior result (NanoNets can update
+the model), so don't call it live inside an extractor's `run()` — the
+written JSON's `_docstrange_meta` records the docstrange version and source
+PDF hash so drift is at least detectable.
+
+```bash
+python -m pystractors.docstrange_fetch C_757_estratti.pdf \
+  --schema pystractors/extractors/camera_c757_schema.json \
+  --out "$TIM_GDRIVE/Research/Data/Processed/Camera-dei-diputati/1904/docstrange.json"
+```
+
 ## Setup
 
 ```bash
