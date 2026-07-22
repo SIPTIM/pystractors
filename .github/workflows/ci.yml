@@ -61,12 +61,17 @@ jobs:
       # scope. Markdown is excluded on purpose — README/CONTRIBUTING have to
       # show a concrete `export TIM_GDRIVE=...` example to be useful. config.py
       # is exempt for the same reason: its error message shows the example path.
+      #
+      # Patterns live in .github/hardcoded-path-patterns.txt, which this scan
+      # does not glob. Written inline they would match this workflow file
+      # itself and fail every run.
       - name: Grep tracked code for absolute user paths
         run: |
           set -o pipefail
+          grep -vE '^\s*(#|$)' .github/hardcoded-path-patterns.txt > /tmp/patterns.txt
           hits=$(git ls-files -- '*.py' '*.toml' '*.yml' '*.yaml' \
             | grep -v '^pystractors/config.py$' \
-            | xargs grep -nE '(/Users/|/home/[a-z]|CloudStorage|GoogleDrive-|Dropbox/)' || true)
+            | xargs grep -nE -f /tmp/patterns.txt || true)
           if [ -n "$hits" ]; then
             echo "::error::hardcoded local paths found — resolve them through TIM_GDRIVE"
             echo "$hits"
