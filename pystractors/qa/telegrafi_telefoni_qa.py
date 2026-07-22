@@ -11,8 +11,8 @@ literature/telephone-communications/concessionari-1920-trascrizione.md for
 the failure mode this guards against — confident, wrong, self-consistent
 misreads).
 
-Requires the optional `qa` extra: `pip install -e ".[qa]"`, plus a working
-docstrange login/API key (see pystractors.docstrange_fetch).
+Requires the optional `qa` extra: `pip install -e ".[qa]"`, plus a
+NANONETS_API_KEY env var (see pystractors.nanonets_client).
 """
 from __future__ import annotations
 
@@ -71,10 +71,13 @@ def extract_single_page_pdf(pdf_path: Path, page_num: int, out_pdf: Path) -> Pat
 
 
 def docstrange_markdown(pdf_path: Path) -> str:
-    from docstrange import DocumentExtractor
+    """Second-opinion transcription via the Nanonets extraction API directly
+    (see pystractors.nanonets_client for why: the docstrange pip package
+    hits a stale endpoint that spuriously errors on a valid key).
+    """
+    from pystractors.nanonets_client import extract_markdown
 
-    result = DocumentExtractor().extract(str(pdf_path))
-    return result.extract_markdown()
+    return extract_markdown(pdf_path)
 
 
 def run(

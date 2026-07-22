@@ -1,6 +1,3 @@
-import sys
-import types
-
 import pytest
 
 pypdf = pytest.importorskip("pypdf")
@@ -43,18 +40,10 @@ def fake_archive(tmp_path, monkeypatch):
 
 @pytest.fixture
 def fake_docstrange(monkeypatch):
-    class _FakeResult:
-        def extract_markdown(self):
-            return "reclami numerosi a Bari per interruzioni frequenti"
-
-    class _FakeExtractor:
-        def extract(self, path):
-            return _FakeResult()
-
-    module = types.ModuleType("docstrange")
-    module.DocumentExtractor = _FakeExtractor
-    monkeypatch.setitem(sys.modules, "docstrange", module)
-    return module
+    monkeypatch.setattr(
+        qa, "docstrange_markdown",
+        lambda pdf_path: "reclami numerosi a Bari per interruzioni frequenti",
+    )
 
 
 def test_sample_pages_is_reproducible(fake_archive):

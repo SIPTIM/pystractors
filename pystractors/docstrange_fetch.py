@@ -1,4 +1,4 @@
-"""Fetch structured extractions from the docstrange cloud API.
+"""Fetch structured extractions from the Nanonets/docstrange cloud API.
 
 Replaces the manual workflow of uploading a PDF to the docstrange web UI and
 downloading the resulting JSON by hand. This module only performs the fetch
@@ -11,7 +11,12 @@ cloud model can be updated by NanoNets), so the written file carries
 provenance metadata under the `_docstrange_meta` key precisely so drift is
 detectable, not so it can be blindly re-run as part of extraction.
 
-Requires the optional `docstrange` package: `pip install docstrange`.
+Calls the Nanonets API directly via `pystractors.nanonets_client` rather than
+the `docstrange` pip package -- that package's cloud path posts to a stale
+endpoint that returns spurious rate-limit/401 errors against a perfectly
+valid, unexhausted API key (see
+https://github.com/NanoNets/docstrange/issues/56#issuecomment-5047890243).
+Requires a NANONETS_API_KEY env var (or pass api_key= explicitly).
 """
 from __future__ import annotations
 
@@ -20,6 +25,8 @@ import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+
+from pystractors.nanonets_client import extract_json
 
 METADATA_KEY = "_docstrange_meta"
 
@@ -33,16 +40,11 @@ def fetch(
     """Extract `pdf_path` per the JSON schema at `schema_path`, write the
     result plus provenance metadata to `out_path`, and return it.
     """
-    from docstrange import DocumentExtractor
-    from importlib.metadata import version
-
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    extractor = DocumentExtractor(api_key=api_key) if api_key else DocumentExtractor()
-    result = extractor.extract(str(pdf_path))
-    data = result.extract_data(json_schema=schema)
+    data = extract_json(pdf_path, schema, api_key=api_key)
 
     data[METADATA_KEY] = {
-        "docstrange_version": version("docstrange"),
+        "source": "nanonets_client (direct API)",
         "source_pdf": str(pdf_path),
         "source_pdf_sha256": hashlib.sha256(pdf_path.read_bytes()).hexdigest(),
         "schema_file": str(schema_path),
@@ -58,7 +60,7 @@ def fetch(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Fetch a structured docstrange extraction and write it to disk."
+        description="Fetch a structured Nanonets/docstrange extraction and write it to disk."
     )
     parser.add_argument("pdf", type=Path, help="source PDF to extract")
     parser.add_argument(
@@ -71,7 +73,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--api-key", default=None,
-        help="docstrange API key (default: whatever `docstrange login` configured)",
+        help="Nanonets API key (default: NANONETS_API_KEY env var)",
     )
     args = parser.parse_args()
 
