@@ -8,6 +8,80 @@ CLI toolchain that all OCR-based extractors use; `pystractors.config`
 resolves paths against the `TIM_GDRIVE` environment variable so nothing here
 hardcodes a local filesystem layout.
 
+## Installation
+
+Requires Python ≥3.10, plus `poppler` and `tesseract` (with the `ita`
+language pack) on `PATH`:
+
+```bash
+brew install poppler tesseract tesseract-lang        # macOS
+# or: sudo apt install poppler-utils tesseract-ocr tesseract-ocr-ita
+```
+
+(Toolchain validated against `tesseract` 5.5.2 — record any drift here when
+extractors are re-run against a newer version.)
+
+Then the package itself:
+
+```bash
+git clone <this-repo> && cd pystractors
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev,qa,docstrange]"
+```
+
+Extras: `dev` (pytest), `qa` (pypdf, for the OCR spot-check), `docstrange`
+(requests, for the Nanonets cloud path) — install whichever you need,
+`.[dev]` alone is enough to run the test suite.
+
+Set `TIM_GDRIVE` if you're running an extractor against the real archive
+(not needed for the getting-started example below or for `pytest`):
+
+```bash
+export TIM_GDRIVE="$HOME/Library/CloudStorage/GoogleDrive-<you>/.shortcut-targets-by-id/<id>/TIM"
+```
+
+If you use `pyenv-virtualenv` instead of a plain venv (this machine's usual
+convention, one named virtualenv per project):
+
+```bash
+pyenv virtualenv 3.13.5 pystractors   # once
+cd pystractors                        # picks up .python-version automatically
+pip install -e ".[dev,qa,docstrange]"
+```
+
+`requirements.lock.txt` (generated with `uv pip compile pyproject.toml --extra dev --extra qa --extra docstrange -o requirements.lock.txt`)
+pins every transitive dependency — regenerate it after any `pyproject.toml`
+dependency change and commit the diff.
+
+## Getting started
+
+No archive access needed — OCR any PDF you have lying around. This renders
+page 1 to a temp PNG, runs tesseract over it, and cleans up the
+intermediate image:
+
+```python
+from pathlib import Path
+from pystractors.ocr import check_toolchain, render_and_ocr_page
+
+check_toolchain()  # raises ToolchainError with a clear message if poppler/tesseract/ita are missing
+
+scratch_dir = Path("/tmp/pystractors_scratch")
+scratch_dir.mkdir(parents=True, exist_ok=True)  # render_and_ocr_page does not create it for you
+
+text = render_and_ocr_page(pdf_path=Path("your.pdf"), page=1, scratch_dir=scratch_dir)
+print(text[:500])
+```
+
+From the command line, the same toolchain drives the real extractors, e.g.:
+
+```bash
+python -m pystractors.extractors.telegrafi_telefoni --scratch-dir /tmp/pystractors_scratch
+```
+
+See [Extractors](#extractors) below for what each one reads/writes and
+[OCR engine: tesseract vs Nanonets/docstrange](#ocr-engine-tesseract-vs-nanonetsdocstrange)
+for when to reach for the cloud fallback instead.
+
 ## OCR engine: tesseract vs Nanonets/docstrange
 
 Local `tesseract` (via `pystractors.ocr`) is the default and is what every
@@ -43,28 +117,6 @@ python -m pystractors.docstrange_fetch C_757_estratti.pdf \
   --schema pystractors/extractors/camera_c757_schema.json \
   --out "$TIM_GDRIVE/Research/Data/Processed/Camera-dei-diputati/1904/docstrange.json"
 ```
-
-## Setup
-
-Locked, reproducible env via `pyenv-virtualenv` (matches this machine's
-convention of one named virtualenv per project):
-
-```bash
-pyenv virtualenv 3.13.5 pystractors   # once
-cd pystractors                        # picks up .python-version automatically
-pip install -e ".[dev,qa,docstrange]"
-export TIM_GDRIVE="$HOME/Library/CloudStorage/GoogleDrive-<you>/.shortcut-targets-by-id/<id>/TIM"
-```
-
-`requirements.lock.txt` (generated with `uv pip compile pyproject.toml --extra dev --extra qa --extra docstrange -o requirements.lock.txt`)
-pins every transitive dependency — regenerate it after any `pyproject.toml`
-dependency change and commit the diff.
-
-Toolchain requirements (validated against, record any drift here when
-extractors are re-run):
-
-- `poppler` (`pdftoppm`, `pdfinfo`)
-- `tesseract` 5.5.2, with the `ita` language pack (`tesseract --list-langs`)
 
 ## Extractors
 
