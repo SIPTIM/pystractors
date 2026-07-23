@@ -3,7 +3,7 @@ name = "pystractors"
 version = "0.1.0"
 description = "Modular Python extractors for TIM archive materials (OCR, transcription, indexing)"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["requests"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
